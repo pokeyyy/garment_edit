@@ -154,30 +154,51 @@ def save_results(te: str, tg: str, edited_image: Image.Image, original_filename:
 
 def main():
     """主函数"""
-    # --- 在这里设置你的图片路径 ---
-    # 请将 "image.png" 替换为你的实际图片文件路径。
-    image_path = "./image.png"
-    # --------------------------
-
-    if not os.path.exists(image_path):
-        print(f"错误: 找不到图片文件 '{image_path}'")
+    # 设置图片文件夹路径
+    image_folder = "./datas"
+    
+    # 检查图片文件夹是否存在
+    if not os.path.exists(image_folder):
+        print(f"错误: 找不到图片文件夹 '{image_folder}'")
         return
+    
+    # 获取所有图片文件
+    image_files = [f for f in os.listdir(image_folder) if f.lower().endswith(('.png', '.jpg', '.jpeg'))]
+    
+    if not image_files:
+        print(f"错误: 在文件夹 '{image_folder}' 中没有找到图片文件")
+        return
+    
+    print(f"找到 {len(image_files)} 个图片文件")
 
     try:
         # 1. 创建输出文件夹
         create_output_directories()
+        
+        # 处理每张图片
+        for i, image_file in enumerate(image_files):
+            print(f"\n正在处理第 {i+1}/{len(image_files)} 张图片: {image_file}")
+            
+            # 构造完整的图片路径
+            image_path = os.path.join(image_folder, image_file)
+            
+            try:
+                # 2. 生成编辑提示
+                te, tg = generate_editing_prompts(image_path)
+                
+                # 3. 根据提示 Te 编辑图片
+                edited_image = edit_garment_image(image_path, te)
+                
+                # 4. 保存所有结果
+                save_results(te, tg, edited_image, image_file)
+                
+                print(f"图片 {image_file} 处理完成！")
+            
+            except Exception as e:
+                print(f"处理图片 {image_file} 时发生错误: {e}")
+                continue  # 继续处理下一张图片
 
-        # 2. 生成编辑提示
-        te, tg = generate_editing_prompts(image_path)
-
-        # 3. 根据提示 Te 编辑图片
-        edited_image = edit_garment_image(image_path, te)
-
-        # 4. 保存所有结果
-        original_filename = os.path.basename(image_path)
-        save_results(te, tg, edited_image, original_filename)
-
-        print("\n处理完成！")
+        print("\n所有图片处理完成！")
 
     except Exception as e:
         print(f"\n处理过程中发生严重错误: {e}")
